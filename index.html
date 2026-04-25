@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rubiinox Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @media print { .no-print { display: none !important; } }
+        .bg-navy { background-color: #001f3f; }
+    </style>
+</head>
+<body class="bg-gray-100 p-2">
+
+    <div id="conteudo-orcamento" class="max-w-4xl mx-auto bg-white shadow-lg rounded-lg overflow-hidden">
+        <div class="bg-navy p-6 text-white flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <img src="https://i.ibb.co/nM9tJnGT/logo.png" class="h-16 w-auto brightness-0 invert">
+                <h1 class="text-xl font-black">RUBIINOX</h1>
+            </div>
+            <div class="text-[10px] text-right">
+                <p>CNPJ: 42.428.385/0001-32</p>
+                <p>Cabo Frio - RJ</p>
+            </div>
+        </div>
+
+        <div class="p-4">
+            <input type="text" id="cliente-nome" placeholder="Nome do Cliente" class="w-full border-b mb-4 p-2 outline-none no-print">
+            
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="bg-gray-200 text-[10px]">
+                        <th class="p-2 text-left">Item</th>
+                        <th class="p-2 text-center">Qtd</th>
+                        <th class="p-2 text-right">Total</th>
+                        <th class="p-2 no-print"></th>
+                    </tr>
+                </thead>
+                <tbody id="lista-itens" class="divide-y"></tbody>
+            </table>
+
+            <button onclick="adicionarItem()" class="mt-4 text-blue-900 font-bold text-xs no-print">+ ADICIONAR ITEM</button>
+
+            <div class="mt-6 border-t pt-4">
+                <textarea id="obs" class="w-full h-40 text-[10px] text-gray-500 bg-gray-50 p-2 border-none outline-none resize-none">
+Condições: 50% sinal | 50% entrega.
+Prazo: 10 dias úteis.
+Vidro 8mm | Alumínio Eletrostático.</textarea>
+            </div>
+
+            <div class="text-right mt-4 p-4 bg-gray-50">
+                <span class="text-xs font-bold text-gray-400">TOTAL:</span>
+                <span id="total-geral" class="text-2xl font-black text-blue-900 block">R$ 0,00</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-4xl mx-auto mt-4 grid grid-cols-2 gap-2 no-print">
+        <button onclick="gerarPDF()" class="bg-gray-800 text-white p-4 rounded-xl font-bold text-sm">
+            <i class="fas fa-file-pdf"></i> PDF
+        </button>
+        <button onclick="enviarWhatsApp()" class="bg-green-600 text-white p-4 rounded-xl font-bold text-sm">
+            <i class="fab fa-whatsapp"></i> WHATSAPP
+        </button>
+    </div>
+
+    <script>
+        function adicionarItem() {
+            const tbody = document.getElementById('lista-itens');
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="p-2"><input type="text" placeholder="Item" class="w-full outline-none item-desc"></td>
+                <td class="p-2"><input type="number" value="1" oninput="calcularTotal()" class="w-full text-center calc-qtd"></td>
+                <td class="p-2"><input type="number" value="0" oninput="calcularTotal()" class="w-full text-right calc-preco"></td>
+                <td class="p-2 text-right font-bold hidden item-total-val">R$ 0,00</td>
+                <td class="p-2 no-print"><button onclick="this.closest('tr').remove(); calcularTotal()">✕</button></td>
+            `;
+            tbody.appendChild(tr);
+        }
+
+        function calcularTotal() {
+            let total = 0;
+            document.querySelectorAll('#lista-itens tr').forEach(linha => {
+                const qtd = parseFloat(linha.querySelector('.calc-qtd').value) || 0;
+                const preco = parseFloat(linha.querySelector('.calc-preco').value) || 0;
+                total += (qtd * preco);
+            });
+            document.getElementById('total-geral').innerText = total.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+        }
+
+        // NOVO GERADOR DE PDF PARA APK
+        function gerarPDF() {
+            const element = document.getElementById('conteudo-orcamento');
+            const opt = {
+                margin: 0.5,
+                filename: 'Orcamento_Rubiinox.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(element).save();
+        }
+
+        // WHATSAPP CORRIGIDO PARA APK
+        function enviarWhatsApp() {
+            const cliente = document.getElementById('cliente-nome').value || "Cliente";
+            const total = document.getElementById('total-geral').innerText;
+            const texto = `*RUBIINOX SOLUÇÕES*%0A*Cliente:* ${cliente}%0A*Total:* ${total}%0A%0A_Enviando orçamento detalhado em PDF._`;
+            
+            // Link universal para não dar erro de URL Scheme
+            const url = `https://api.whatsapp.com/send?text=${texto}`;
+            window.open(url, '_system'); // '_system' ajuda o APK a entender que deve sair para o navegador/app real
+        }
+
+        adicionarItem();
+    </script>
+</body>
+</html>
